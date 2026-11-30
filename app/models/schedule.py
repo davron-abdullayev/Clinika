@@ -18,7 +18,7 @@ class Schedule(db.Model):
     slot_minutes:Mapped[int]=mapped_column(Integer(),default=30)
     is_active:Mapped[bool]=mapped_column(Boolean(),default=True)
     doctor_id:Mapped[int]=mapped_column(ForeignKey("doctors.id"), nullable=False)
-
+    
     doctor:Mapped["Doctor"]=relationship(back_populates="schedules")
 
     def _dict(self):
@@ -27,5 +27,6 @@ class Schedule(db.Model):
                 "weekday":self.weekday,
                 "start_time":str(self.start_time),
                 "end_time":str(self.end_time),
-                "slot_minutes":self.slot_minutes
+                "slot_minutes":self.slot_minutes,
+                "doctor_id":self.doctor_id
             }

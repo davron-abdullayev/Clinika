@@ -15,7 +15,7 @@ def role_required(role_list:list):
             if not user:
                 return jsonify({"message":"Bunday user mavjud emas"}),404
 
-            if user.role_value not in role_list:
+            if user.role.value not in role_list:
                 return jsonify({"message":"Sizga bu pagega ruxsat yuq "},403)
             return func(*args,**kwargs)
         return wrapped

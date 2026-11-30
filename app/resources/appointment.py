@@ -12,36 +12,30 @@ from flask_jwt_extended import create_access_token,jwt_required,get_jwt_identity
 appointment_bp=Blueprint('appointments',__name__,url_prefix='/appointments')
 
 class AppointmentResource(Resource):
-
+    @jwt_required()
     def get(self,appointment_id):
-        appointment=Appointment.query.filter_by(id=appointment_id,appointment_id=int(get_jwt_identity())).first()
+        appointment=Appointment.query.filter_by(id=appointment_id).first()
         if appointment is None:
             return {"message":"Bunday idli appointment mavjud emas"},404
         return {
-            "appointments":[{
-                "id":appointment.id,
-                "date":appointment.date,
-                "start_time":appointment.start_time,
-                "end_time":appointment.end_time,
-                "reason":appointment.reason,
-                "doctor_note":appointment.doctor_note
-                }]
-                },200
+            "appointments":[appointment._dict()]},200
 
-
+    @role_required(['admin','doctor'])
+    
     def delete(self,appointment_id):
-            appointment=Appointment.query.filter_by(id=appointment_id,appointment_id=int(get_jwt_identity())).first()
+            appointment=Appointment.query.filter_by(id=appointment_id).first()
             if appointment is None:
                 return {"message":"Bunday idli appointment mavjud emas"},404
             db.session.delete(appointment)
             db.session.commit()
             return {"message":"appointment muvaffaqiyatli uchirildi"},200
     
+    @jwt_required()
     def patch(self,appointment_id):
         try:
             data=AppointmentUpdateSchemas.model_validate(request.get_json())
             
-            appointment=Appointment.query.filter_by(id=appointment_id,appointment_id=int(get_jwt_identity())).first()
+            appointment=Appointment.query.filter_by(id=appointment_id).first()
             if appointment is None:
                 return {"message":"Bunday idli appointment mavjud emas"},404
             if data.date is not None:
@@ -54,18 +48,22 @@ class AppointmentResource(Resource):
                 appointment.reason=data.reason
             if data.doctor_note is not None:
                 appointment.doctor_note=data.doctor_note
+            if data.doctor_id is not None:
+                appointment.doctor_id=data.doctor_id
+            if data.patient_id is not None:
+                appointment.patient_id=data.patient_id
            
             db.session.commit()
         except ValidationError as e:
             return{"errors":e.errors(include_url=False)}
         return {"message":"Appointment muvaffaqiyatli yangilandi","appointment":appointment._dict()},200
 
-
+    @jwt_required()
     def put(self,appointment_id):
         try:
             data=AppointmentUpdateSchemas.model_validate(request.get_json())
             
-            appointment=Appointment.query.filter_by(id=appointment_id,appointment_id=int(get_jwt_identity())).first()
+            appointment=Appointment.query.filter_by(id=appointment_id).first()
             if appointment is None:
                 return {"message":"Bunday idli appointment mavjud emas"},404
             
@@ -74,6 +72,8 @@ class AppointmentResource(Resource):
             appointment.end_time=data.end_time
             appointment.reason=data.reason
             appointment.doctor_note=data.doctor_note
+            appointment.doctor_id=data.doctor_id
+            appointment.patient_id=data.patient_id
 
             db.session.commit()
         except ValidationError as e:
@@ -82,14 +82,13 @@ class AppointmentResource(Resource):
         return {"message":"appointment muvaffaqiyatli tuliq yangilandi","appointment":appointment._dict()},200
 
 class AppointmentCreateResource(Resource):
-    @role_required(['admin'])
-
+    @jwt_required()
     def get(self):
-        appointments=Appointment.query.filter_by(appointment_id=int(get_jwt_identity())).all()
+        appointments=Appointment.query.all()
         return({
             "appointment":[appointment._dict() for appointment in appointments]},200)
 
-    @role_required(['admin'])
+    @role_required(['patient','admin'])
     def post(self):
         try:
             data=AppointmentCreateSchemas.model_validate(request.get_json())
@@ -98,7 +97,9 @@ class AppointmentCreateResource(Resource):
                 start_time=data.start_time,
                 end_time=data.end_time,
                 reason=data.reason,
-                doctor_note=data.doctor_note
+                doctor_note=data.doctor_note,
+                doctor_id=data.doctor_id,
+                patient_id=data.patient_id
                 )
 
             db.session.add(new_appointment)

@@ -6,9 +6,11 @@ class ScheduleCreateSchemas(BaseModel):
     start_time:str
     end_time:str
     slot_minutes:int 
+    doctor_id:int 
 
 class ScheduleUpdateSchemas(BaseModel):
-    weekday:str|None=None
+    weekday:int|None=None
     start_time:str |None=None
     end_time:str|None=None
-    slot_minutes:int|None=None
+    slot_minutes:int |None=None
+    doctor_id:int|None=None

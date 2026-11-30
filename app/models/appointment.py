@@ -1,9 +1,9 @@
-from sqlalchemy import BigInteger,Boolean, Date, ForeignKey, Integer,String, Text, Time
-from sqlalchemy.orm import Mapped,mapped_column,relationship
-from datetime import datetime
-from sqlalchemy import DateTime
 from enum import Enum
+from datetime import datetime
 from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.orm import Mapped,mapped_column,relationship
+from sqlalchemy import DateTime
+from sqlalchemy import BigInteger,Boolean, Date, ForeignKey, Integer,String, Text, Time
 
 from . import db
 
@@ -36,11 +36,13 @@ class Appointment(db.Model):
     def _dict(self):
             return{
                 "id":self.id,
-                "date":self.date,
+                "date":str(self.date),
                 "start_time":str(self.start_time),
                 "end_time":str(self.end_time),
-                "status":self.status,
+                "status":str(self.status.value),
                 "reason":self.reason,
-                "doctor_note":self.doctor_note
+                "doctor_note":self.doctor_note,
+                "doctor_id":self.doctor_id,
+                "patient_id":self.patient_id
 
             }

@@ -25,6 +25,7 @@ class Patient(db.Model):
                 "id":self.id,
                 "phone":self.phone,
                 "birth_date":str(self.birth_date),
-                "address":self.address
+                "address":self.address,
+                
             }
 

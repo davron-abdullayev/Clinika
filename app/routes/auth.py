@@ -2,15 +2,18 @@ from flask import Blueprint,current_app,jsonify,request
 from flask_bcrypt import generate_password_hash,check_password_hash
 from flask_jwt_extended import create_access_token,jwt_required,get_jwt_identity
 from app.models.user import User,db
+from app.models import limiter
+from app.schemas.usersxm import UserLoginSchemas,UserRegisterSchemas
 from pydantic import ValidationError
+from app.routes.decorators import role_required
 
 auth_bp=Blueprint("auth",__name__,url_prefix='/auth')
 
-
+@limiter.limit("1 per minute")
 @auth_bp.post("/register")
 def register():
     try:
-        data=request.get_json()
+        data=UserRegisterSchemas.model_validate(request.get_json())
     except ValidationError as e:
         return {"errors":e.errors(include_url=False)},400
 
@@ -35,8 +38,9 @@ def register():
 
 
 @auth_bp.post("/login")
+@limiter.limit("2 per minute")
 def login():
-    data=request.get_json()
+    data=UserLoginSchemas.model_validate(request.get_json())
     username=data.username
     password=data.password
 

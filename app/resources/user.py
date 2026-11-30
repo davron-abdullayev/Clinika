@@ -4,7 +4,7 @@ from flask_restful import Resource
 from pydantic import ValidationError
 from app.schemas.usersxm import UserCreateSchemas,UserUpdateSchemas
 from app.models.user import User
-from app.models import db
+from app.models import db,limiter
 from pydantic import BaseModel,Field
 from app.routes.decorators import role_required
 from flask_bcrypt import generate_password_hash,check_password_hash
@@ -12,8 +12,9 @@ from flask_bcrypt import generate_password_hash,check_password_hash
 
 user_bp=Blueprint('users',__name__,url_prefix='/users')
 
-class UserResource(Resource):
 
+class UserResource(Resource):
+    @role_required(['admin'])
     def get(self,user_id):
         user=User.query.filter_by(id=user_id).first()
         if user is None:
@@ -25,7 +26,9 @@ class UserResource(Resource):
                 "password":user.password
                 }]
                 },200
-
+    
+    
+    @role_required(['admin'])
     def delete(self,user_id):
         user=User.query.filter_by(id=user_id).first()
         if user is None:
@@ -34,6 +37,8 @@ class UserResource(Resource):
         db.session.commit()
         return {"message":"User muvaffaqiyatli uchirildi"},200
 
+    
+    @role_required(['admin'])
     def patch(self,user_id):
         try:
             data=UserUpdateSchemas.model_validate(request.get_json())
@@ -52,7 +57,7 @@ class UserResource(Resource):
             return{"errors":e.errors(include_url=False)}
         return {"message":"User muvaffaqiyatli yangilandi","user":user._dict()},200
 
-
+    @role_required(['admin'])
     def put(self,user_id):
         try:
             data=UserUpdateSchemas.model_validate(request.get_json())
@@ -70,13 +75,13 @@ class UserResource(Resource):
     
 class UserCreateResource(Resource):
     @role_required(['admin'])
-
     def get(self):
         users=User.query.all()
         return({
             "users":[user._dict() for user in users]},200)
 
     @role_required(['admin'])
+    @limiter.limit("1 per minute")
     def post(self):
         try:
             data=UserCreateSchemas.model_validate(request.get_json())

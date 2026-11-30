@@ -19,9 +19,9 @@ class Doctor(db.Model):
     user_id:Mapped[int]=mapped_column(ForeignKey("users.id"), nullable=False)
 
 
-    user: Mapped['User'] = relationship('', back_populates='doctor')
-    schedule: Mapped['Schedule'] = relationship('Schedule', back_populates='doctor')
-    appointment: Mapped['Appointment'] = relationship('Appointment', back_populates='doctor')
+    user: Mapped['User'] = relationship('User', back_populates='doctor')
+    schedules: Mapped['Schedule'] = relationship('Schedule', back_populates='doctor')
+    appointments: Mapped['Appointment'] = relationship('Appointment', back_populates='doctor')
 
 
     def _dict(self):
@@ -30,5 +30,6 @@ class Doctor(db.Model):
                 "specialty":self.specialty,
                 "room":self.room,
                 "experience_years":self.experience_years,
-                "bio":self.bio
+                "bio":self.bio,
+                "user_id":self.user_id,
             }
