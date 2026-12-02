@@ -32,7 +32,27 @@ from .models import db,migrate,jwt,bcrypt
 
 def create_app():
     app=Flask(__name__)
-    swagger=Swagger(app)
+
+    swagger_template = {
+        "swagger": "2.0",
+        "info": {
+            "title": "Klinika API",
+            "description": "Shifokor qabuli tizimi",
+            "version": "1.0",
+        },
+        "securityDefinitions": {
+            "Bearer": {
+                "type": "apiKey",
+                "name": "Authorization",
+                "in": "header",
+                "description": "Format: Bearer <token>",
+            }
+        },
+        "security": [{"Bearer": []}],
+    }
+
+    Swagger(app, template=swagger_template)
+
 
     
 

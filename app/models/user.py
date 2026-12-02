@@ -24,8 +24,10 @@ class User(db.Model):
     role:Mapped[UserRole]=mapped_column(SQLEnum(UserRole),default=UserRole.PATIENT,nullable=False)
     created_at:Mapped[datetime]=mapped_column(DateTime(),default=datetime.now)
 
-    doctor: Mapped['Doctor'] = relationship('Doctor', back_populates='user')
-    patient: Mapped['Patient'] = relationship('Patient', back_populates='user')
+    doctor: Mapped['Doctor'] = relationship('Doctor', back_populates='user',cascade='all, delete-orphan',
+    uselist=False)
+    patient: Mapped['Patient'] = relationship('Patient', back_populates='user', cascade='all, delete-orphan',
+    uselist=False)
 
 
     def _dict(self):

@@ -14,6 +14,54 @@ appointment_bp=Blueprint('appointments',__name__,url_prefix='/appointments')
 class AppointmentResource(Resource):
     @jwt_required()
     def get(self,appointment_id):
+        """
+        Bitta appointmentni id bo'yicha olish
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        parameters:
+          - in: path
+            name: appointment_id
+            type: integer
+            required: true
+            description: Appointment id si
+            example: 1
+        responses:
+          200:
+            description: Appointment topildi.
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    date:
+                      type: date
+                    start_time:
+                      type: string
+                    end_time:
+                      type: string
+                    status:
+                      type: string
+                    reason:
+                      type: string
+                    doctor_note:
+                      type: string
+                    doctor_id:
+                      type: integer
+                    patient_id:
+                      type: integer
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          404:
+            description: Bunday idli appointment mavjud emas.
+        """
         appointment=Appointment.query.filter_by(id=appointment_id).first()
         if appointment is None:
             return {"message":"Bunday idli appointment mavjud emas"},404
@@ -23,6 +71,35 @@ class AppointmentResource(Resource):
     @role_required(['admin','doctor'])
     
     def delete(self,appointment_id):
+            """
+        Appointmentni o'chirish
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        parameters:
+          - in: path
+            name: appointment_id
+            type: integer
+            required: true
+            description: O'chiriladigan appointment id si
+            example: 1
+        responses:
+          200:
+            description: Appointment muvaffaqiyatli o'chirildi.
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          404:
+            description: Bunday idli appointment mavjud emas.
+        """
             appointment=Appointment.query.filter_by(id=appointment_id).first()
             if appointment is None:
                 return {"message":"Bunday idli appointment mavjud emas"},404
@@ -32,6 +109,85 @@ class AppointmentResource(Resource):
     
     @jwt_required()
     def patch(self,appointment_id):
+        """
+        Appointmentni qisman yangilash
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: path
+            name: appointment_id
+            type: integer
+            required: true
+            description: Yangilanadigan appointment id si
+            example: 1
+          - in: body
+            name: body
+            required: true
+            description: Faqat o'zgartirmoqchi bo'lgan maydonlarni yuboring.
+            schema:
+              type: object
+              properties:
+                date:
+                    type: date
+                start_time:
+                    type: string
+                end_time:
+                    type: string
+                status:
+                    type: string
+                reason:
+                    type: string
+                doctor_note:
+                    type: string
+                doctor_id:
+                    type: integer
+                patient_id:
+                    type: integer
+        responses:
+          200:
+            description: Appointment muvaffaqiyatli yangilandi.
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                Appointment:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    date:
+                        type: date
+                    start_time:
+                        type: string
+                    end_time:
+                        type: string
+                    status:
+                        type: string
+                    reason:
+                        type: string
+                    doctor_note:
+                        type: string
+                    doctor_id:
+                        type: integer
+                    patient_id:
+                        type: integer
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          404:
+            description: Bunday idli appointment mavjud emas.
+         
+        """
+
         try:
             data=AppointmentUpdateSchemas.model_validate(request.get_json())
             
@@ -60,6 +216,60 @@ class AppointmentResource(Resource):
 
     @jwt_required()
     def put(self,appointment_id):
+        """
+        Appointment to'liq yangilash
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: path
+            name: appointment_id
+            type: integer
+            required: true
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required:
+                - date
+                - start_time
+                - end_time
+                - status
+                - reason
+                - doctor_note
+                - doctor_id
+                - patient_id
+              properties:
+                date:
+                    type: date
+                start_time:
+                    type: string
+                end_time:
+                    type: string
+                status:
+                    type: string
+                reason:
+                    type: string
+                doctor_note:
+                    type: string
+                doctor_id:
+                    type: integer
+                patient_id:
+                    type: integer
+        responses:
+          200:
+            description: Appointment to'liq yangilandi.
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+          404:
+            description: Appointment topilmadi.
+          
+        """
         try:
             data=AppointmentUpdateSchemas.model_validate(request.get_json())
             
@@ -84,12 +294,128 @@ class AppointmentResource(Resource):
 class AppointmentCreateResource(Resource):
     @jwt_required()
     def get(self):
+        """
+        Appointmentlar ro'yxatini qaytaradi
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        responses:
+          200:
+            description: Hamma appointmentlar olindi.
+            schema:
+              type: object
+              properties:
+                schedules:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      date:
+                        type: date
+                      start_time:
+                        type: string
+                      end_time:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      doctor_note:
+                        type: string
+                      doctor_id:
+                        type: integer
+                      patient_id:
+                        type: integer
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+        """
         appointments=Appointment.query.all()
         return({
             "appointment":[appointment._dict() for appointment in appointments]},200)
 
     @role_required(['patient','admin'])
     def post(self):
+        """
+        Appointment yaratish
+        ---
+        tags:
+          - Appointments
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required:
+                - date
+                - start_time
+                - end_time
+                - status
+                - reason
+                - doctor_note
+                - doctor_id
+                - patient_id
+              properties:
+                date:
+                    type: date
+                start_time:
+                    type: string
+                end_time:
+                    type: string
+                status:
+                    type: string
+                reason:
+                    type: string
+                doctor_note:
+                    type: string
+                doctor_id:
+                    type: integer
+                patient_id:
+                    type: integer
+        responses:
+          201:
+            description: Appointment muvaffaqiyatli yaratildi.
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                schedule:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    date:
+                      type: date
+                    start_time:
+                      type: string
+                    end_time:
+                      type: string
+                    status:
+                      type: string
+                    reason:
+                      type: string
+                    doctor_note:
+                      type: string
+                    doctor_id:
+                      type: integer
+                    patient_id:
+                      type: integer
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+        """
         try:
             data=AppointmentCreateSchemas.model_validate(request.get_json())
             new_appointment=Appointment(

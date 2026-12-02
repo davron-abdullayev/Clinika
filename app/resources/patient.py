@@ -14,6 +14,51 @@ from flask_bcrypt import generate_password_hash,check_password_hash
 class PatientResource(Resource):
     @jwt_required()
     def get(self,patient_id):
+        """
+        Bitta patientni id bo'yicha olish
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        parameters:
+          - in: path
+            name: patient_id
+            type: integer
+            required: true
+            description: Patient id si
+            example: 1
+        responses:
+          200:
+            description: Patient topildi.
+            schema:
+              type: object
+              properties:
+                patient:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    full_name:
+                      type: string
+                    username:
+                      type: string
+                    password:
+                      type: string
+                    phone:
+                      type: string
+                    birth_date:
+                      type: date
+                    address:
+                      type: string
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          404:
+            description: Bunday idli patient mavjud emas.
+        """
+
         patient=Patient.query.filter_by(id=patient_id).first()
         if patient is None:
             return {"message":"Bunday idli patient mavjud emas"},404
@@ -28,10 +73,30 @@ class PatientResource(Resource):
     
     @role_required(['admin'])
     def delete(self,patient_id):
+        """
+        Patient o'chirish
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        parameters:
+          - in: path
+            name: patient_id
+            type: integer
+            required: true
+        responses:
+          200:
+            description: Patient o'chirildi.
+          404:
+            description: Patient topilmadi.
+        """
         patient=Patient.query.filter_by(id=patient_id).first()
         user = User.query.filter_by(id=patient.user_id).first()
-        if user is None and patient is None :
+
+        if user is None or patient is None :
             return {"message":"Bunday idli patient mavjud emas"},404
+        
         db.session.delete(patient)
         db.session.delete(user)
         db.session.commit()
@@ -39,6 +104,79 @@ class PatientResource(Resource):
 
     @role_required(['admin','patient'])
     def patch(self,patient_id):
+        """
+        Patient qisman yangilash
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: path
+            name: patient_id
+            type: integer
+            required: true
+            description: Yangilanadigan patient id si
+            example: 1
+          - in: body
+            name: body
+            required: true
+            description: Faqat o'zgartirmoqchi bo'lgan maydonlarni yuboring.
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                username:
+                  type: string
+                password:
+                  type: string
+                phone:
+                  type: string
+                  example: "+998941575021"
+                birth_date:
+                  type: date
+                  example: "2026-30-11"
+                address:
+                  type: string
+                  example: "Sharof Rashidov"
+        responses:
+          200:
+            description: Patient muvaffaqiyatli yangilandi.
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                user:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    full_name:
+                      type: string
+                    username:
+                      type: string
+                    password:
+                      type: string
+                    phone:
+                      type: string
+                    birth_date:
+                      type: date
+                    address:
+                      type: string
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          404:
+            description: Bunday idli patient mavjud emas.
+          
+        """
         try:
             patient=Patient.query.filter_by(id=patient_id).first()
             if patient is None:
@@ -64,8 +202,57 @@ class PatientResource(Resource):
         return {"message":"Patient muvaffaqiyatli yangilandi","user": user._dict(),"patient":patient._dict()},200
 
     @role_required(['admin','patient'])
-    
     def put(self,patient_id):
+        """
+        Patient to'liq yangilash
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: path
+            name: patient_id
+            type: integer
+            required: true
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required:
+                - phone
+                - birth_date
+                - address
+                - full_name
+                - username
+                - password
+              properties:
+                full_name:
+                    type: string
+                username:
+                    type: string
+                password:
+                    type: string
+                phone:
+                    type: string
+                    example: "+998941575021"
+                birth_date:
+                    type: date
+                    example: "2026-30-11"
+                address:
+                    type: string
+                    example: "Sharof Rashidov"
+        responses:
+          200:
+            description: User to'liq yangilandi.
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+         
+          
+        """
         try:
             patient=Patient.query.filter_by(id=patient_id).first()
             if patient is None:
@@ -94,13 +281,114 @@ class PatientResource(Resource):
 
 class PatientCreateResource(Resource):
     @role_required(['admin','doctor'])
+    @jwt_required()
     def get(self):
-        patients=Patient.query.filter_by(user_id=int(get_jwt_identity())).all()
+        """
+        Patientlar ro'yxatini qaytaradi
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        responses:
+          200:
+            description: Hamma patientlar olindi.
+            schema:
+              type: object
+              properties:
+                patients:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                    id:
+                        type: integer
+                    full_name:
+                        type: string
+                    username:
+                        type: string
+                    password:
+                        type: string
+                    phone:
+                        type: string
+                    birth_date:
+                        type: date
+                    address:
+                        type: string
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+        """
+        patients=Patient.query.all()
         return({
             "patients":[patient._dict() for patient in patients]},200)
 
     @role_required(['admin'])
     def post(self):
+        """
+        Patient yaratish
+        ---
+        tags:
+          - Patients
+        security:
+          - Bearer: []
+        consumes:
+          - application/json
+        parameters:
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required:
+                - full_name
+                - username
+                - password
+              properties:
+                full_name:
+                  type: string
+                  example: "Anasxon Ummataliy"
+                username:
+                  type: string
+                  example: "anasxon"
+                password:
+                  type: string
+                  example: "anasxon1234"
+                phone:
+                  type: string
+                  example: "+998941575021"
+                birth_date:
+                  type: date
+                  example: "2026-30-11"
+                address:
+                  type: string
+                  example: "Sharof Rashidov"
+        responses:
+          201:
+            description: User muvaffaqiyatli yaratildi.
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                user:
+                  type: object
+                  properties:
+                    phone:
+                      type: string
+                    birth_date:
+                      type: date
+                    address:
+                      type: string
+          400:
+            description: Kirish ma'lumotlari noto'g'ri.
+          401:
+            description: Token yo'q yoki muddati o'tgan.
+          403:
+            description: Ruxsat yo'q.
+          
+        """
         try:
 
             data=PatientCreateSchemas.model_validate(request.get_json())

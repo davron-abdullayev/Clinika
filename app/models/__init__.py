@@ -11,7 +11,7 @@ db=SQLAlchemy()
 migrate=Migrate()
 bcrypt=Bcrypt()
 jwt=JWTManager()
-limiter=Limiter(get_remote_address,default_limits=["2 per minute"])
+limiter=Limiter(get_remote_address)
 
 from .user import User
 from .doctor import Doctor
